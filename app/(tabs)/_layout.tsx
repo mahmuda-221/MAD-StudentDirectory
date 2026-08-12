@@ -21,7 +21,27 @@ export default function TabLayout() {
                 name="index"
                 options={{
                     title: "Home",
-                    tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+                    tabBarIcon: ({ color }) => (
+                        <IconSymbol
+                            size={28}
+                            name="house.fill"
+                            color={color}
+                        />
+                    ),
+                }}
+            />
+
+            <Tabs.Screen
+                name="statistics"
+                options={{
+                    title: "Statistics",
+                    tabBarIcon: ({ color }) => (
+                        <IconSymbol
+                            size={28}
+                            name="chart.bar.fill"
+                            color={color}
+                        />
+                    ),
                 }}
             />
 
@@ -29,7 +49,7 @@ export default function TabLayout() {
                 name="add-student"
                 options={{
                     title: "Add Student",
-                    href: null, // routable but hidden from the tab bar
+                    href: null,
                     headerShown: true,
                     headerTitle: "Join the Directory",
                     headerStyle: { backgroundColor: "#0D1F4E" },
@@ -41,7 +61,13 @@ export default function TabLayout() {
                 name="explore"
                 options={{
                     title: "Explore",
-                    tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+                    tabBarIcon: ({ color }) => (
+                        <IconSymbol
+                            size={28}
+                            name="paperplane.fill"
+                            color={color}
+                        />
+                    ),
                 }}
             />
         </Tabs>
