@@ -1,79 +1,138 @@
-import AddStudentForm from "@/components/add-student-form";
 import SearchBar from "@/components/search-bar";
 import StudentDetail from "@/components/student-detail";
 import StudentItem from "@/components/student-item";
-import { Student, STUDENTS } from "@/data/students";
-import React, { useState } from "react";
-import { Text, StyleSheet, View, FlatList, Pressable } from "react-native";
+import { Student } from "@/data/students";
+
+import React, {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
+
+import {
+    Text,
+    StyleSheet,
+    View,
+    FlatList,
+    Pressable,
+    TextInput,
+} from "react-native";
 
 import { router } from "expo-router";
 import { useStudents } from "../../context/students-context";
+import { useDebounce } from "../../hooks/use-debounce";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HomePage() {
     const [query, setQuery] = useState<string>("");
-    const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 
-    // Replaced by router navigation
-    // const [showForm, setShowForm] = useState(false);
+    const [selectedStudent, setSelectedStudent] =
+        useState<Student | null>(null);
 
-    // Replaced by context
-    // const [students, setStudents] = useState<Student[]>(STUDENTS);
-    // Read students directly from the global context
     const { students } = useStudents();
 
-    // No longer needed
-    // const handleNewStudent = (newStudent: Student) => {
-    //     // Lifting state up in action: the form hands the new
-    //     // student back to this parent screen, which prepends
-    //     // it to the list.
-    //     setStudents((prev) => [newStudent, ...prev]);
-    //     setShowForm(false);
-    // };
+    // Debounce the query — filter only runs 300ms after typing stops
+    const debouncedQuery = useDebounce(query, 300);
 
-    const filtered = students.filter((s) => {
-        return s.name.toLowerCase().includes(query.toLowerCase()) || s.department.toLowerCase().includes(query.toLowerCase());
-    });
+    // useRef for search bar auto-focus
+    const searchRef = useRef<TextInput>(null);
 
-    const handleSelect = (student: Student) => {
-        setSelectedStudent((prev) => (prev?.id === student.id ? null : student));
-    };
+    // Focus the search bar 300ms after mount
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            searchRef.current?.focus();
+        }, 300);
 
-    // Replaced by new route
-    // if (showForm) {
-    //     return <AddStudentForm onSubmitSuccess={handleNewStudent} onClose={() => setShowForm(false)} />;
-    // }
+        return () => clearTimeout(timer);
+    }, []);
+
+    // Only recomputes when students or debouncedQuery changes.
+    // Tapping a student does NOT re-run this.
+    const filtered = useMemo(() => {
+        return students.filter(
+            (s) =>
+                s.name
+                    .toLowerCase()
+                    .includes(debouncedQuery.toLowerCase()) ||
+                s.department
+                    .toLowerCase()
+                    .includes(debouncedQuery.toLowerCase())
+        );
+    }, [students, debouncedQuery]);
+
+    // handleSelect: empty deps — setSelectedStudent setter is stable
+    const handleSelect = useCallback((student: Student) => {
+        setSelectedStudent((prev) =>
+            prev?.id === student.id ? null : student
+        );
+    }, []);
 
     return (
         <SafeAreaView style={styles.screen}>
             <View style={styles.titleBar}>
-                <Text style={styles.title}>Student Directory</Text>
-                {/* Navigate to the AddStudent screen — no prop passing needed */}
-                <Pressable style={styles.addButton} onPress={() => router.push("/(tabs)/add-student")}>
-                    <Text style={styles.addButtonText}>+ Add</Text>
+                <Text style={styles.title}>
+                    Student Directory
+                </Text>
+
+                <Pressable
+                    style={styles.addButton}
+                    onPress={() =>
+                        router.push("/(tabs)/add-student")
+                    }
+                >
+                    <Text style={styles.addButtonText}>
+                        + Add
+                    </Text>
                 </Pressable>
             </View>
 
-            <SearchBar value={query} onChangeText={setQuery} />
+            <SearchBar
+                ref={searchRef}
+                value={query}
+                onChangeText={setQuery}
+            />
 
             <FlatList
                 data={filtered}
                 keyExtractor={(item) => item.id}
-                renderItem={({ item }) => <StudentItem student={item} onPress={handleSelect} isSelected={selectedStudent?.id === item.id} />}
+                renderItem={({ item }) => (
+                    <StudentItem
+                        student={item}
+                        onPress={handleSelect}
+                        isSelected={
+                            selectedStudent?.id === item.id
+                        }
+                    />
+                )}
                 ListEmptyComponent={
                     <View style={styles.empty}>
-                        <Text style={styles.emptyText}>No students match "{query}"</Text>
+                        <Text style={styles.emptyText}>
+                            No students match "{query}"
+                        </Text>
                     </View>
                 }
             />
 
-            {selectedStudent && <StudentDetail student={selectedStudent} onRemoved={() => setSelectedStudent(null)} />}
+            {selectedStudent && (
+                <StudentDetail
+                    student={selectedStudent}
+                    onRemoved={() =>
+                        setSelectedStudent(null)
+                    }
+                />
+            )}
         </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
-    screen: { flex: 1, backgroundColor: "#F0F4F8" },
+    screen: {
+        flex: 1,
+        backgroundColor: "#F0F4F8",
+    },
+
     titleBar: {
         flexDirection: "row",
         justifyContent: "space-between",
